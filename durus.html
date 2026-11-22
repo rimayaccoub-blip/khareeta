@@ -118,6 +118,12 @@ footer{text-align:center;font-size:13px;color:var(--muted);padding:10px 0 30px}
   try { done = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(_) { done = {}; }
   try { linkMax = parseInt(localStorage.getItem(UKEY) || '0', 10) || 0; } catch(_) { linkMax = 0; }
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(done)); localStorage.setItem(UKEY, String(linkMax)); } catch(_) {} }
+  // milestones: each fires once per browser, so pixel counts = people, not clicks
+  function mark(ev){
+    var k = 'khareeta_m_' + ev;
+    try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch(_) {}
+    if (window.fbq) fbq('trackCustom', ev, {content_name:'khareeta-durus'});
+  }
   function pad(i){ return (i < 9 ? '0' : '') + (i + 1); }
   function unlocked(i){ return i === 0 || !!done[i - 1] || i <= linkMax; }
 
@@ -178,10 +184,18 @@ footer{text-align:center;font-size:13px;color:var(--muted);padding:10px 0 30px}
     if (!done[cur]) {
       done[cur] = 1; save();
       if (window.fbq) fbq('trackCustom','LessonDone',{lesson: cur + 1});
+      var n = Object.keys(done).length;
+      if (n === 3) mark('Khareeta3Lessons');
+      if (n === 6) mark('Khareeta6Lessons');
+      if (cur === L.length - 1 || n === 9) mark('KhareetaFinished');
     }
     renderList(); renderControls();
     if (cur === L.length - 1) document.getElementById('focus').scrollIntoView({behavior:'smooth'});
   };
+  vid.addEventListener('play', function(){ mark('KhareetaStarted'); });
+  vid.addEventListener('timeupdate', function(){
+    if (cur === 0 && vid.duration && vid.currentTime / vid.duration >= 0.5) mark('KhareetaLesson1Half');
+  });
   vid.addEventListener('ended', function(){
     if (done[cur]) return;
     doneBtn.scrollIntoView({behavior:'smooth', block:'center'});
